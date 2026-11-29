@@ -1,0 +1,13 @@
+{
+  "name": "git-sam-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SAM.gov MCP server (Streamable HTTP) deployed on Vercel",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node test/smoke.mjs" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.25.0"
+  }
+}
