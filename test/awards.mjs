@@ -66,8 +66,12 @@ const fetchSt = async (_p, params) => {
   const data = params.status === "archived" ? [{ noticeId: "A1", type: "Award Notice", postedDate: "2021-05-01", resourceLinks: [] }] : [];
   return { ok: true, status: 200, body: { opportunitiesData: data } };
 };
-const sd2 = await solicitationDocuments({ solnum: "S2", fetchPage: fetchSt, aroundDate: "2021-04-23", now: new Date(Date.UTC(2026, 11, 2)) });
+const sd2 = await solicitationDocuments({ solnum: "S2", fetchPage: fetchSt, statuses: ["active", "inactive", "archived"], aroundDate: "2021-04-23", now: new Date(Date.UTC(2026, 11, 2)) });
 check("queries active, inactive and archived", ["active", "inactive", "archived"].every((s) => seen.includes(s)) && seen.every(Boolean));
 check("archived notice is returned and labeled", sd2.body.noticeCount === 1 && sd2.body.notices[0].foundWithStatus === "archived" && sd2.body.countsByStatus.archived === 1);
+
+const seenD = [];
+await solicitationDocuments({ solnum: "S3", fetchPage: async (_p, prm) => { seenD.push(prm.status); return { ok: true, status: 200, body: { opportunitiesData: [] } }; }, aroundDate: "2021-04-23", now: new Date(Date.UTC(2026, 11, 2)) });
+check("default searches active only", seenD.length > 0 && seenD.every((s) => s === "active"));
 
 process.exit(fail ? 1 : 0);
