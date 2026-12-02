@@ -8,7 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node test/smoke.mjs && node test/download.mjs"
+    "test": "node test/smoke.mjs && node test/download.mjs && node test/awards.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",
