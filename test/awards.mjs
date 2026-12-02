@@ -56,7 +56,7 @@ check("aroundDate gives one window", w2.length === 1 && w2[0].postedFrom === "03
 
 // Solicitation lookup dedupes across windows
 const fetchOpp = async (_p, params) => ({ ok: true, status: 200, body: { opportunitiesData: [{ noticeId: "N1", type: "Solicitation", postedDate: "2025-09-12", resourceLinks: ["https://sam.gov/api/prod/opps/v3/opportunities/resources/files/abc/download"] }] } });
-const sd = await solicitationDocuments({ solnum: "S1", fetchPage: fetchOpp, now: new Date(Date.UTC(2026, 11, 2)) });
+const sd = await solicitationDocuments({ solnum: "S1", fetchPage: fetchOpp, includeInactive: false, now: new Date(Date.UTC(2026, 11, 2)) });
 check("dedupes notices and counts attachments", sd.body.noticeCount === 1 && sd.body.attachmentCount === 1 && sd.body.windowsSearched >= 7);
 
 // Status pass-through: every request carries a status, default active+inactive+archived
@@ -66,12 +66,27 @@ const fetchSt = async (_p, params) => {
   const data = params.status === "archived" ? [{ noticeId: "A1", type: "Award Notice", postedDate: "2021-05-01", resourceLinks: [] }] : [];
   return { ok: true, status: 200, body: { opportunitiesData: data } };
 };
-const sd2 = await solicitationDocuments({ solnum: "S2", fetchPage: fetchSt, statuses: ["active", "inactive", "archived"], aroundDate: "2021-04-23", now: new Date(Date.UTC(2026, 11, 2)) });
-check("queries active, inactive and archived", ["active", "inactive", "archived"].every((s) => seen.includes(s)) && seen.every(Boolean));
-check("archived notice is returned and labeled", sd2.body.noticeCount === 1 && sd2.body.notices[0].foundWithStatus === "archived" && sd2.body.countsByStatus.archived === 1);
+const sd2 = await solicitationDocuments({ solnum: "S2", fetchPage: fetchSt, statuses: ["active", "archived"], includeInactive: false, aroundDate: "2021-04-23", now: new Date(Date.UTC(2026, 11, 2)) });
+check("passes status through", ["active", "archived"].every((s) => seen.includes(s)) && seen.every(Boolean));
+check("archived notice is returned and labeled", sd2.body.noticeCount === 1 && sd2.body.notices[0].foundWithStatus === "archived");
+
+// Website search path: inactive notices matched by solicitation number, attachments attached
+const webFetch = async (path, params) => {
+  if (path.startsWith("/sgs/")) {
+    const results = params.is_active === false
+      ? [{ _id: "W1", solicitationNumber: "FA6800-23-R-0001", title: "HR MPF", type: { value: "Solicitation" }, isActive: false, publishDate: "2022-12-15T10:00:00Z" },
+         { _id: "W2", solicitationNumber: "OTHER", title: "x" }]
+      : [];
+    return { ok: true, status: 200, body: { _embedded: { results }, page: { totalElements: results.length } } };
+  }
+  return { ok: true, status: 200, body: { _embedded: { opportunityAttachmentList: [{ attachments: [{ name: "PWS.pdf", type: "file", resourceId: "abc123", size: 100 }, { name: "gone.pdf", type: "file", resourceId: "zzz", deletedFlag: "1" }] }] } } };
+};
+const sd3 = await solicitationDocuments({ solnum: "FA680023R0001", fetchPage: async () => ({ ok: true, status: 200, body: { opportunitiesData: [] } }), webFetch, aroundDate: "2022-12-15", now: new Date(Date.UTC(2026, 11, 2)) });
+check("web search finds inactive notice by normalized solnum", sd3.body.noticeCount === 1 && sd3.body.notices[0].noticeId === "W1" && sd3.body.notices[0].active === "No");
+check("attachments listed with download URL, deleted skipped", sd3.body.attachmentCount === 1 && sd3.body.notices[0].resourceLinks[0].endsWith("/files/abc123/download"));
 
 const seenD = [];
-await solicitationDocuments({ solnum: "S3", fetchPage: async (_p, prm) => { seenD.push(prm.status); return { ok: true, status: 200, body: { opportunitiesData: [] } }; }, aroundDate: "2021-04-23", now: new Date(Date.UTC(2026, 11, 2)) });
+await solicitationDocuments({ solnum: "S3", includeInactive: false, fetchPage: async (_p, prm) => { seenD.push(prm.status); return { ok: true, status: 200, body: { opportunitiesData: [] } }; }, aroundDate: "2021-04-23", now: new Date(Date.UTC(2026, 11, 2)) });
 check("default searches active only", seenD.length > 0 && seenD.every((s) => s === "active"));
 
 process.exit(fail ? 1 : 0);
