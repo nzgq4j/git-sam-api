@@ -59,4 +59,15 @@ const fetchOpp = async (_p, params) => ({ ok: true, status: 200, body: { opportu
 const sd = await solicitationDocuments({ solnum: "S1", fetchPage: fetchOpp, now: new Date(Date.UTC(2026, 11, 2)) });
 check("dedupes notices and counts attachments", sd.body.noticeCount === 1 && sd.body.attachmentCount === 1 && sd.body.windowsSearched >= 7);
 
+// Status pass-through: every request carries a status, default active+inactive+archived
+const seen = [];
+const fetchSt = async (_p, params) => {
+  seen.push(params.status);
+  const data = params.status === "archived" ? [{ noticeId: "A1", type: "Award Notice", postedDate: "2021-05-01", resourceLinks: [] }] : [];
+  return { ok: true, status: 200, body: { opportunitiesData: data } };
+};
+const sd2 = await solicitationDocuments({ solnum: "S2", fetchPage: fetchSt, aroundDate: "2021-04-23", now: new Date(Date.UTC(2026, 11, 2)) });
+check("queries active, inactive and archived", ["active", "inactive", "archived"].every((s) => seen.includes(s)) && seen.every(Boolean));
+check("archived notice is returned and labeled", sd2.body.noticeCount === 1 && sd2.body.notices[0].foundWithStatus === "archived" && sd2.body.countsByStatus.archived === 1);
+
 process.exit(fail ? 1 : 0);
