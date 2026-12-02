@@ -35,7 +35,7 @@ const list = await post({ jsonrpc: "2.0", id: 2, method: "tools/list" }, {}, "?t
 const listJson = await list.json();
 const names = (listJson.result?.tools ?? []).map((t) => t.name);
 console.log("tools:", names.join(", "));
-check("tools/list via query token", names.length === 5);
+check("tools/list via query token", names.length === 6 && names.includes("download_opportunity_attachment"));
 
 const call = await post(
   { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "get_opportunity_description", arguments: { noticeid: "x" } } },

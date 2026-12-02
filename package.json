@@ -4,10 +4,16 @@
   "private": true,
   "type": "module",
   "description": "SAM.gov MCP server (Streamable HTTP) deployed on Vercel",
-  "engines": { "node": ">=20" },
-  "scripts": { "test": "node test/smoke.mjs" },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node test/smoke.mjs && node test/download.mjs"
+  },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.0",
+    "mammoth": "^1.13.0",
+    "unpdf": "^2.2.3",
     "zod": "^3.25.0"
   }
 }
